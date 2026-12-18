@@ -7,11 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.models import Base, OAuthAccount, User
 
 import os
+import re
 
 from dotenv import load_dotenv
 
 load_dotenv()
-DATABASE_URL = os.environ["DATABASE_URL"]
+# hosting platforms hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the async driver named
+DATABASE_URL = re.sub(r"^postgres(ql)?://", "postgresql+asyncpg://", os.environ["DATABASE_URL"])
 
 engine = create_async_engine(DATABASE_URL, pool_pre_ping=True)
 async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
