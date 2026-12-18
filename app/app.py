@@ -4,8 +4,8 @@ from fastapi import Depends, FastAPI
 
 from app.db import User, create_db_and_tables
 from app.schemas import UserCreate, UserRead, UserUpdate
-from app.users import auth_backend, current_active_user, fastapi_users
-from app.routes import router
+from app.users import SECRET, auth_backend, current_active_user, fastapi_users, google_oauth_client
+from app.routes import conversations, friends, messages
 
 
 @asynccontextmanager
@@ -17,10 +17,20 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-app.include_router(router)
+app.include_router(conversations.router)
+app.include_router(friends.router)
+app.include_router(messages.router)
 
 app.include_router(
     fastapi_users.get_auth_router(auth_backend), prefix="/auth/jwt", tags=["auth"]
+)
+app.include_router(
+    fastapi_users.get_oauth_router(
+        google_oauth_client, auth_backend, SECRET,
+        redirect_url="http://localhost:5173/google-callback",
+    ),
+    prefix="/auth/google",
+    tags=["auth"],
 )
 app.include_router(
     fastapi_users.get_register_router(UserRead, UserCreate),

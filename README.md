@@ -24,7 +24,7 @@ uv run main.py
 
 Docs: http://localhost:8000/docs
 
-Postgres is exposed on host port `5433`, so it does not clash with a local Postgres on `5432`.
+Postgres is exposed on host port `5434`, so it does not clash with a local Postgres on `5432`.
 
 ### Option B: everything in Docker
 
@@ -152,7 +152,7 @@ Add new tests to `test/test_app.py` using the `client` fixture from `conftest.py
 | Variable       | Description                          | Example                                                      |
 |----------------|--------------------------------------|--------------------------------------------------------------|
 | `SECRET`       | Secret for signing JWT and tokens    | `change-me`                                                  |
-| `DATABASE_URL` | Database connection string (required) | `postgresql+asyncpg://postgres:postgres@localhost:5433/app` |
+| `DATABASE_URL` | Database connection string (required) | `postgresql+asyncpg://postgres:postgres@localhost:5434/app` |
 
 Generate a secret:
 

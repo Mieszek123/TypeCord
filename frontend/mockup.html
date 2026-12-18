@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TypeCord: makieta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* surfaces: void -> carbon -> obsidian -> slate */
+    --void: #08090a;
+    --carbon: #0f1011;
+    --obsidian: #161718;
+    --slate: #23252a;
+    --smoke: #383b3f;
+
+    /* text, brightest to quietest */
+    --paper: #ffffff;
+    --mist: #d0d6e0;
+    --fog: #8a8f98;
+    --ash: #62666d;
+
+    /* one primary action per view */
+    --lime: #e4f222;
+    /* small status punctuation */
+    --iris: #6366f1;
+    --online: #27a644;
+    --idle: #f0b232;
+    --red: #eb5757;
+
+    --hairline: 0.5px solid var(--slate);
+    --inset-edge: inset 0 0 0 1px var(--slate);
+
+    --r-badge: 4px;
+    --r-control: 6px;
+    --r-card: 12px;
+
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--void);
+    color: var(--mist);
+    font: 400 14px/1.5 var(--sans);
+    font-feature-settings: "cv01" on, "ss03" on;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { cursor: pointer; background: none; border: none; padding: 0; }
+  :focus-visible { outline: 1px solid var(--mist); outline-offset: 2px; border-radius: var(--r-control); }
+
+  .mono { font-family: var(--mono); letter-spacing: -0.013em; }
+  kbd {
+    font: 400 11px/1 var(--mono); color: var(--fog);
+    padding: 3px 5px; border-radius: var(--r-badge); background: rgba(255,255,255,.05);
+  }
+
+  .app { height: 100vh; display: grid; grid-template-columns: 260px 1fr; }
+
+  /* ================= avatars with status ================= */
+  .av { position: relative; flex: none; display: inline-grid; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; font: 590 13px/1 var(--sans); color: rgba(255,255,255,.92);
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+  .av.xs .avatar { width: 20px; height: 20px; font-size: 10px; }
+  .av.lg .avatar { width: 40px; height: 40px; font-size: 15px; }
+  .av.xl .avatar { width: 80px; height: 80px; font-size: 30px; }
+  .status {
+    position: absolute; right: -2px; bottom: -2px;
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 3px solid var(--status-ring, var(--void)); background: var(--ash);
+  }
+  .av.xs .status { width: 9px; height: 9px; border-width: 2px; right: -2px; bottom: -2px; }
+  .av.xl .status { width: 22px; height: 22px; border-width: 5px; right: 2px; bottom: 2px; }
+  .status.online { background: var(--online); }
+  .status.idle { background: var(--idle); }
+  .status.offline { background: var(--carbon); box-shadow: inset 0 0 0 2px var(--ash); }
+
+  /* gradient "photos" until people can upload a real avatar */
+  .g1 { background: linear-gradient(135deg, #f6a96b, #d4566b); }
+  .g2 { background: linear-gradient(135deg, #5ec2f2, #4a62d8); }
+  .g3 { background: linear-gradient(135deg, #8fe39c, #2c9a77); }
+  .g4 { background: linear-gradient(135deg, #f58fb6, #a24ad8); }
+  .g5 { background: linear-gradient(135deg, #b9a4ff, #5a43c9); }
+  .gme { background: linear-gradient(135deg, #e4f222, #4fb06c); color: var(--void); text-shadow: none; }
+
+  /* ================= sidebar ================= */
+  .sidebar { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px 8px; --status-ring: var(--void); }
+
+  .brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 12px; color: var(--paper); font-weight: 510; font-size: 15px; }
+  .brand .mark {
+    width: 20px; height: 20px; border-radius: var(--r-control); background: var(--paper); color: var(--void);
+    display: grid; place-items: center; font: 590 12px/1 var(--sans);
+  }
+
+  .search {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+    padding: 6px 8px; border-radius: var(--r-control);
+    background: rgba(255,255,255,.02); border: 1px solid rgba(255,255,255,.08); color: var(--fog);
+  }
+  .search:focus-within { border-color: var(--mist); }
+  .search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 13px; color: var(--mist); }
+  .search input::placeholder { color: var(--fog); }
+
+  .nav { flex: 1; min-height: 0; overflow-y: auto; }
+  .section { display: flex; align-items: center; justify-content: space-between; padding: 16px 8px 4px; font-size: 12px; color: var(--fog); }
+
+  .item {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px; border-radius: var(--r-control);
+    font-size: 13px; color: var(--mist); text-align: left;
+  }
+  .item:hover { background: var(--obsidian); --status-ring: var(--obsidian); }
+  .item.active { background: var(--slate); color: var(--paper); --status-ring: var(--slate); }
+  .item .text { flex: 1; min-width: 0; line-height: 1.3; }
+  .item .name, .item .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .sub { font-size: 12px; color: var(--fog); }
+  .item.unread .name { color: var(--paper); font-weight: 590; }
+  .item.unread .sub { color: var(--mist); }
+  .item .side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .item .time { font: 400 11px/1 var(--mono); color: var(--ash); }
+  .item.compact { padding: 4px 8px; }
+
+  .count {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-badge);
+    background: var(--iris); color: var(--paper); font: 510 11px/18px var(--sans); text-align: center;
+  }
+
+  .request { display: flex; align-items: center; gap: 10px; padding: 4px 8px; font-size: 13px; }
+  .request .name { flex: 1; color: var(--mist); }
+  .ghost {
+    padding: 4px 10px; border-radius: var(--r-control); border: 1px solid var(--slate);
+    font-size: 12px; color: var(--mist);
+  }
+  .ghost:hover { background: var(--obsidian); border-color: var(--smoke); }
+
+  .me { display: flex; align-items: center; gap: 10px; padding: 8px; margin-top: 8px; border-top: var(--hairline); }
+  .me .who { flex: 1; min-width: 0; line-height: 1.3; }
+  .me .nick { color: var(--paper); font-size: 13px; font-weight: 510; }
+  .me .sub { color: var(--fog); font-size: 12px; }
+  .icon {
+    width: 28px; height: 28px; border-radius: var(--r-control); display: grid; place-items: center; color: var(--fog); flex: none;
+  }
+  .icon:hover, .icon[aria-pressed="true"] { background: var(--obsidian); color: var(--mist); }
+
+  /* ================= main panel ================= */
+  .main {
+    margin: 8px 8px 8px 0; min-width: 0; min-height: 0;
+    background: var(--carbon); border-radius: var(--r-card); box-shadow: var(--inset-edge);
+    display: flex; flex-direction: column; overflow: hidden; --status-ring: var(--carbon);
+  }
+
+  .tabs {
+    display: flex; align-items: flex-end; gap: 2px;
+    padding: 6px 8px 0; background: var(--void); border-bottom: var(--hairline); min-width: 0; --status-ring: var(--void);
+  }
+  .tab {
+    flex: 0 1 180px; min-width: 56px; height: 32px;
+    display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px;
+    border-radius: 8px 8px 0 0; font-size: 13px; color: var(--fog); cursor: pointer; user-select: none;
+  }
+  .tab:hover { background: var(--obsidian); color: var(--mist); --status-ring: var(--obsidian); }
+  .tab.active {
+    background: var(--carbon); color: var(--paper); --status-ring: var(--carbon);
+    box-shadow: inset 0 1px 0 var(--slate), inset 1px 0 0 var(--slate), inset -1px 0 0 var(--slate);
+    margin-bottom: -1px; height: 33px; /* sit on top of the hairline so the tab merges with the panel */
+  }
+  .tab .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--iris); flex: none; }
+  .tab .x { width: 20px; height: 20px; border-radius: var(--r-badge); display: grid; place-items: center; color: var(--ash); flex: none; }
+  .tab .x:hover { background: var(--slate); color: var(--paper); }
+  .new-tab { width: 28px; height: 28px; margin: 0 0 2px 4px; border-radius: var(--r-control); display: grid; place-items: center; color: var(--fog); }
+  .new-tab:hover { background: var(--obsidian); color: var(--mist); }
+
+  .body { flex: 1; min-height: 0; display: flex; }
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .head { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px 0 24px; border-bottom: var(--hairline); }
+  .head .who { flex: 1; min-width: 0; line-height: 1.3; }
+  .head .title { color: var(--paper); font-weight: 590; font-size: 14px; }
+  .head .meta { color: var(--fog); font-size: 12px; }
+
+  .messages { flex: 1; overflow-y: auto; padding: 16px 16px 8px; }
+  .day, .new {
+    display: flex; align-items: center; gap: 12px; margin: 8px 8px 12px; font-size: 12px; color: var(--ash);
+  }
+  .day::before, .day::after { content: ""; flex: 1; border-top: var(--hairline); }
+  .new { color: var(--red); font-weight: 510; }
+  .new::before { content: ""; flex: 1; border-top: 1px solid var(--red); }
+
+  .msg {
+    position: relative; display: grid; grid-template-columns: 40px 1fr; column-gap: 14px;
+    padding: 4px 8px; border-radius: var(--r-control);
+  }
+  .msg:hover, .msg:focus-within { background: rgba(255,255,255,.025); }
+  .msg.first { margin-top: 14px; }
+  .msg .av { align-self: start; margin-top: 2px; }
+  .msg .line { display: flex; align-items: baseline; gap: 8px; }
+  .msg .author { color: var(--paper); font-weight: 590; font-size: 14px; }
+  .msg .when { font: 400 11px/1 var(--mono); color: var(--ash); }
+  .msg p { margin: 2px 0 0; color: var(--mist); overflow-wrap: anywhere; font-size: 14.5px; }
+  .msg:not(.first) p { margin: 0; }
+  /* time appears in the gutter on hover for follow-up lines, like Discord */
+  .msg .gutter { font: 400 10px/22px var(--mono); color: var(--ash); text-align: right; opacity: 0; }
+  .msg:hover .gutter { opacity: 1; }
+  .msg .edited { font-size: 11px; color: var(--ash); margin-left: 4px; }
+
+  .actions {
+    position: absolute; top: -14px; right: 12px; display: none;
+    padding: 2px; gap: 2px; border-radius: var(--r-control);
+    background: var(--obsidian); box-shadow: inset 0 0 0 1px var(--slate), rgba(0,0,0,.4) 0 2px 4px;
+  }
+  .msg:hover .actions, .msg:focus-within .actions { display: flex; }
+  .actions button { width: 28px; height: 28px; border-radius: var(--r-badge); display: grid; place-items: center; color: var(--fog); }
+  .actions button:hover { background: var(--slate); color: var(--paper); }
+  .actions .danger:hover { color: var(--red); }
+
+  .reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .reaction {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; height: 24px;
+    border-radius: var(--r-control); background: rgba(255,255,255,.05); border: 1px solid transparent;
+    font-size: 13px; color: var(--mist);
+  }
+  .reaction .n { font: 510 12px/1 var(--sans); }
+  .reaction.mine { background: rgba(99,102,241,.15); border-color: var(--iris); color: var(--paper); }
+  .reaction:hover { border-color: var(--smoke); }
+
+  .typing { height: 22px; padding: 0 24px; font-size: 12px; color: var(--fog); display: flex; align-items: center; gap: 6px; }
+  .typing b { color: var(--mist); font-weight: 590; }
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--fog); animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: .7; } }
+
+  .composer { padding: 0 16px 16px; }
+  .box {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px; border-radius: 8px;
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08);
+  }
+  .box:focus-within { border-color: var(--mist); }
+  .box input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 14.5px; color: var(--paper); padding: 0 6px; }
+  .box input::placeholder { color: var(--fog); }
+  .primary {
+    padding: 6px 14px; border-radius: var(--r-control);
+    background: var(--lime); color: var(--void); font-weight: 510; font-size: 13px;
+    box-shadow: rgba(0,0,0,.08) 0 0 1px, rgba(0,0,0,.07) 0 1px 1px;
+  }
+  .primary:hover { filter: brightness(.94); }
+
+  /* ================= profile panel (right) ================= */
+  .profile {
+    width: 280px; flex: none; border-left: var(--hairline); overflow-y: auto; --status-ring: var(--carbon);
+  }
+  .profile[hidden] { display: none; }
+  .banner { height: 96px; }
+  .profile .top { padding: 0 16px; margin-top: -40px; }
+  .profile .av.xl .avatar { box-shadow: 0 0 0 6px var(--carbon); }
+  .profile h3 { margin: 10px 0 0; color: var(--paper); font-weight: 590; font-size: 18px; letter-spacing: -0.012em; }
+  .profile .handle { color: var(--fog); font-size: 13px; }
+  .card { margin: 16px; padding: 12px; border-radius: 8px; background: var(--void); box-shadow: var(--inset-edge); }
+  .card dt { font-size: 11px; color: var(--fog); text-transform: uppercase; letter-spacing: .04em; font-weight: 510; }
+  .card dd { margin: 2px 0 12px; font-size: 13px; color: var(--mist); }
+  .card dd:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar" aria-label="Rozmowy i znajomi">
+    <div class="brand"><span class="mark" aria-hidden="true">T</span>TypeCord</div>
+
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input placeholder="Dodaj po nicku" aria-label="Dodaj znajomego po nicku" />
+      <kbd>⌘K</kbd>
+    </label>
+
+    <nav class="nav">
+      <div class="section">Rozmowy</div>
+      <div id="conversations"></div>
+
+      <div class="section">Zaproszenia <span class="count">1</span></div>
+      <div class="request">
+        <span class="av"><span class="avatar g4">M</span><span class="status online"></span></span>
+        <span class="name">marta</span>
+        <button class="ghost">Akceptuj</button>
+      </div>
+
+      <div class="section"><span>Znajomi · <span id="online-count"></span> online</span></div>
+      <div id="friends"></div>
+    </nav>
+
+    <div class="me">
+      <span class="av"><span class="avatar gme">A</span><span class="status online"></span></span>
+      <span class="who"><span class="nick">anna</span><br /><span class="sub">Dostępna</span></span>
+      <button class="icon" aria-label="Ustawienia">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      </button>
+      <button class="icon" aria-label="Wyloguj">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="tabs" role="tablist" aria-label="Otwarte rozmowy"></div>
+    <div class="body">
+      <div class="chat"></div>
+      <aside class="profile" aria-label="Profil rozmówcy"></aside>
+    </div>
+  </section>
+</div>
+
+<script>
+  // sample data only: in the React app this comes from the API and the WebSocket
+  const ME = 'anna';
+  const people = {
+    anna:   { color: 'gme', status: 'online' },
+    kasia:  { color: 'g1', status: 'online',  since: '12 mar 2026', bio: 'frontend, koty i kawa' },
+    tomek:  { color: 'g2', status: 'idle',    since: '3 lut 2026',  bio: 'backend, Python, FastAPI' },
+    ola:    { color: 'g3', status: 'offline', since: '28 sty 2026', bio: 'design i fotografia' },
+    bartek: { color: 'g5', status: 'online',  since: '5 gru 2026',  bio: 'gry wieczorami' },
+  };
+  const STATUS_TEXT = { online: 'Dostępny(a)', idle: 'Zaraz wracam', offline: 'Niedostępny(a)' };
+  const m = (author, when, text, extra = {}) => ({ author, when, text, reactions: [], ...extra });
+  const chats = {
+    kasia: { id: 12, unread: 0, last: '14:32', messages: [
+      m('kasia', '14:28', 'hej! skończyłeś już ten backend?'),
+      m('anna',  '14:30', 'prawie, zostały mi tylko zaproszenia do znajomych'),
+      m('anna',  '14:30', 'a frontend robi się w React', { edited: true }),
+      m('kasia', '14:31', 'no to super 🎉', { reactions: [{ e: '🎉', n: 2, mine: true }, { e: '🔥', n: 1, mine: false }] }),
+      m('kasia', '14:32', 'to widzimy się o 18?'),
+    ]},
+    tomek: { id: 15, unread: 3, last: '14:20', messages: [
+      m('anna',  '13:50', 'możesz zerknąć na mój WebSocket?'),
+      m('tomek', '14:12', 'sprawdziłeś ten WebSocket?'),
+      m('tomek', '14:18', 'u mnie wiadomości przychodzą od razu'),
+      m('tomek', '14:20', 'wrzuciłem poprawkę na brancha'),
+    ]},
+    ola: { id: 9, unread: 0, last: 'wczoraj', messages: [
+      m('ola',  '21:04', 'masz chwilę jutro?'),
+      m('anna', '21:10', 'dzięki, odezwę się jutro', { reactions: [{ e: '👍', n: 1, mine: false }] }),
+    ]},
+    bartek: { id: 4, unread: 0, last: 'pon.', messages: [m('bartek', '19:00', 'gramy dziś?')] },
+  };
+  let open = ['kasia', 'tomek', 'ola'];
+  let active = 'kasia';
+  let showProfile = true;
+  let typing = { kasia: true }; // who is typing right now, per conversation
+  const newLine = {};            // conversation -> index of the first unread message, kept while you read
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const initial = (n) => n[0].toUpperCase();
+  const av = (n, size = '') =>
+    `<span class="av ${size}"><span class="avatar ${people[n].color}">${initial(n)}</span><span class="status ${people[n].status}" aria-label="${STATUS_TEXT[people[n].status]}"></span></span>`;
+  const preview = (c) => { const x = c.messages.at(-1); return (x.author === ME ? 'Ty: ' : '') + x.text; };
+
+  const ICONS = {
+    react: '<path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/><circle cx="12" cy="12" r="10"/>',
+    reply: '<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>',
+    del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    emoji: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  };
+  const icon = (name, size = 16) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  function renderSidebar() {
+    $('#conversations').innerHTML = Object.keys(chats).map((n) => {
+      const c = chats[n];
+      return `<button class="item ${n === active ? 'active' : ''} ${c.unread ? 'unread' : ''}" data-open="${n}">
+        ${av(n)}
+        <span class="text"><span class="name">${n}</span><span class="sub">${typing[n] ? 'pisze…' : esc(preview(c))}</span></span>
+        <span class="side"><span class="time">${c.last}</span>${c.unread ? `<span class="count">${c.unread}</span>` : ''}</span>
+      </button>`;
+    }).join('');
+    const friends = Object.keys(people).filter((n) => n !== ME);
+    $('#online-count').textContent = friends.filter((n) => people[n].status !== 'offline').length;
+    $('#friends').innerHTML = friends.map((n) =>
+      `<button class="item compact" data-open="${n}">${av(n, 'xs')}<span class="text"><span class="name">${n}</span></span></button>`
+    ).join('');
+  }
+
+  function renderTabs() {
+    $('.tabs').innerHTML = open.map((n) => `
+      <div class="tab ${n === active ? 'active' : ''}" role="tab" tabindex="0" aria-selected="${n === active}" data-tab="${n}">
+        ${av(n, 'xs')}
+        <span class="name">${n}</span>
+        ${chats[n].unread && n !== active ? '<span class="dot" aria-label="nowe wiadomości"></span>' : ''}
+        <button class="x" data-close="${n}" aria-label="Zamknij rozmowę z ${n}">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>`).join('') +
+      `<button class="new-tab" aria-label="Nowa rozmowa">${icon('plus', 14)}</button>`;
+  }
+
+  function renderMessages(n) {
+    const c = chats[n];
+    let prev = null;
+    return c.messages.map((x, i) => {
+      const first = x.author !== prev || i === newLine[n];
+      prev = x.author;
+      const mine = x.author === ME;
+      const divider = i === newLine[n] ? '<div class="new">Nowe wiadomości</div>' : '';
+      const reactions = x.reactions.length
+        ? `<div class="reactions">${x.reactions.map((r, ri) =>
+            `<button class="reaction ${r.mine ? 'mine' : ''}" data-react="${i}:${ri}" aria-pressed="${r.mine}">${r.e}<span class="n">${r.n}</span></button>`).join('')}</div>`
+        : '';
+      const actions = `<div class="actions">
+          <button data-add-react="${i}" aria-label="Dodaj reakcję">${icon('react')}</button>
+          <button aria-label="Odpowiedz">${icon('reply')}</button>
+          ${mine ? `<button aria-label="Edytuj">${icon('edit')}</button><button class="danger" aria-label="Usuń">${icon('del')}</button>` : ''}
+        </div>`;
+      const text = `<p>${esc(x.text)}${x.edited ? '<span class="edited">(edytowano)</span>' : ''}</p>`;
+      if (!first) return `${divider}<div class="msg" tabindex="-1"><span class="gutter">${x.when}</span><div>${text}${reactions}</div>${actions}</div>`;
+      return `${divider}<div class="msg first" tabindex="-1">${av(x.author, 'lg')}
+        <div><div class="line"><span class="author">${x.author}</span><span class="when">${x.when}</span></div>${text}${reactions}</div>${actions}</div>`;
+    }).join('');
+  }
+
+  function renderChat() {
+    const el = $('.chat');
+    if (!active) {
+      el.innerHTML = `<div style="flex:1;display:grid;place-items:center;color:var(--fog);text-align:center"><div><h2 style="margin:0 0 4px;color:var(--paper);font-weight:510;font-size:20px">Brak otwartych rozmów</h2><p>Wybierz rozmowę po lewej, otworzy się w nowej zakładce.</p></div></div>`;
+      return;
+    }
+    const p = people[active];
+    el.innerHTML = `
+      <div class="head">
+        ${av(active, 'lg')}
+        <div class="who"><div class="title">${active}</div><div class="meta">${STATUS_TEXT[p.status]} · <span class="mono">#${chats[active].id}</span></div></div>
+        <button class="icon" data-toggle-profile aria-pressed="${showProfile}" aria-label="Pokaż profil">${icon('user')}</button>
+      </div>
+      <div class="messages"><div class="day">Dziś</div>${renderMessages(active)}</div>
+      <div class="typing" aria-live="polite">${typing[active] ? `<span class="dots"><i></i><i></i><i></i></span><span><b>${active}</b> pisze…</span>` : ''}</div>
+      <form class="composer">
+        <div class="box">
+          <button type="button" class="icon" aria-label="Dodaj załącznik">${icon('plus')}</button>
+          <input placeholder="Wiadomość do @${active}" aria-label="Wiadomość" />
+          <button type="button" class="icon" aria-label="Emoji">${icon('emoji')}</button>
+          <button class="primary" type="submit">Wyślij</button>
+        </div>
+      </form>`;
+    el.querySelector('.messages').scrollTop = 1e9;
+  }
+
+  function renderProfile() {
+    const el = $('.profile');
+    el.hidden = !active || !showProfile;
+    if (el.hidden) return;
+    const p = people[active];
+    const shared = Object.keys(people).filter((n) => n !== ME && n !== active).slice(0, 2);
+    el.innerHTML = `
+      <div class="banner ${p.color}" style="opacity:.55"></div>
+      <div class="top">${av(active, 'xl')}<h3>${active}</h3><div class="handle">@${active} · ${STATUS_TEXT[p.status]}</div></div>
+      <dl class="card">
+        <dt>O mnie</dt><dd>${p.bio}</dd>
+        <dt>Znajomi od</dt><dd>${p.since}</dd>
+        <dt>Wspólni znajomi</dt><dd>${shared.join(', ')}</dd>
+      </dl>`;
+  }
+
+  function render() {
+    if (active && chats[active].unread) {
+      newLine[active] = chats[active].messages.length - chats[active].unread;
+      chats[active].unread = 0;
+    }
+    renderSidebar();
+    renderTabs();
+    renderChat();
+    renderProfile();
+  }
+
+  function openChat(n) {
+    if (!open.includes(n)) open.push(n);
+    active = n;
+    render();
+  }
+  function closeChat(n) {
+    const i = open.indexOf(n);
+    open.splice(i, 1);
+    if (active === n) active = open[Math.min(i, open.length - 1)] ?? null;
+    render();
+  }
+  function toggleReaction(n, i, e) {
+    const list = chats[n].messages[i].reactions;
+    const r = list.find((x) => x.e === e) ?? (list.push({ e, n: 0, mine: false }), list.at(-1));
+    r.mine = !r.mine;
+    r.n += r.mine ? 1 : -1;
+    if (!r.n) list.splice(list.indexOf(r), 1);
+    render();
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const close = t.closest('[data-close]');
+    if (close) return closeChat(close.dataset.close);
+    const tab = t.closest('[data-tab]');
+    if (tab) { active = tab.dataset.tab; return render(); }
+    const item = t.closest('[data-open]');
+    if (item) return openChat(item.dataset.open);
+    const react = t.closest('[data-react]');
+    if (react) { const [i, ri] = react.dataset.react.split(':').map(Number); return toggleReaction(active, i, chats[active].messages[i].reactions[ri].e); }
+    const add = t.closest('[data-add-react]');
+    if (add) return toggleReaction(active, Number(add.dataset.addReact), '👍');
+    if (t.closest('[data-toggle-profile]')) { showProfile = !showProfile; render(); }
+  });
+  // middle click closes a tab, like in Chrome
+  document.addEventListener('auxclick', (e) => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab && e.button === 1) closeChat(tab.dataset.tab);
+  });
+  document.addEventListener('keydown', (e) => {
+    const tab = e.target.closest?.('[data-tab]');
+    if (tab && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); active = tab.dataset.tab; render(); }
+  });
+  const now = () => new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector('input');
+    const text = input.value.trim();
+    if (!text) return;
+    const n = active;
+    chats[n].messages.push(m(ME, now(), text));
+    chats[n].last = now();
+    delete newLine[n];
+    typing[n] = false;
+    render();
+    $('.composer input')?.focus();
+    // fake reply so you can see "pisze…" and a live message arrive
+    setTimeout(() => { typing[n] = true; render(); $('.composer input')?.focus(); }, 600);
+    setTimeout(() => {
+      typing[n] = false;
+      chats[n].messages.push(m(n, now(), 'jasne 👌'));
+      chats[n].last = now();
+      if (n !== active) chats[n].unread++;
+      render();
+      $('.composer input')?.focus();
+    }, 2600);
+  });
+
+  render();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import uuid
 import os
+from httpx_oauth.clients.google import GoogleOAuth2
 
 from fastapi import Depends, Request
 from fastapi_users import BaseUserManager, FastAPIUsers, UUIDIDMixin, models
@@ -15,6 +16,11 @@ from dotenv import load_dotenv
 load_dotenv()  
 
 SECRET = os.getenv("SECRET")
+
+google_oauth_client = GoogleOAuth2(
+    os.environ["GOOGLE_CLIENT_ID"],
+    os.environ["GOOGLE_CLIENT_SECRET"],
+)
 
 
 class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
